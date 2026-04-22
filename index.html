@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quizz Seven 🐦‍🔥🔮</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* Variáveis de Tema */
+        :root { 
+            --primary: #FF4500; --secondary: #8A2BE2; --accent: #00f2ff; 
+            --correct: #00ff88; --wrong: #ff3366; 
+            --bg: #000; --text: #fff; --card: rgba(255, 255, 255, 0.08); 
+        }
+        .light-mode { --bg: #f0f2f5; --text: #1a1a1a; --card: rgba(0, 0, 0, 0.05); }
+
+        /* Melhoria Mobile: 100dvh corrige o problema de altura em celulares */
+        body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); margin: 0; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; transition: 0.3s; }
+        
+        #dynamic-bg { position: fixed; inset: 0; background-size: cover; background-position: center; opacity: 0.15; z-index: -1; transition: 0.8s; }
+        
+        #game-header { position: fixed; top: 15px; left: 20px; z-index: 2000; font-weight: 800; font-size: 1.3rem; color: var(--primary); pointer-events: none; letter-spacing: 1px; }
+        #theme-toggle { position: fixed; top: 15px; right: 20px; z-index: 2000; background: none; border: none; font-size: 1.5rem; cursor: pointer; }
+
+        #splash-screen { position: fixed; inset: 0; background: var(--bg); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .btn-start { padding: 15px 40px; background: var(--primary); border: none; border-radius: 30px; color: white; font-weight: 800; cursor: pointer; margin-top: 20px; box-shadow: 0 4px 15px rgba(255, 69, 0, 0.3); }
+        
+        #main-app { flex: 1; padding: 20px; padding-top: 70px; padding-bottom: 100px; overflow-y: auto; }
+        .view { display: none; flex-direction: column; animation: slideUp 0.3s ease; }
+        .view.active { display: flex; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Animação de Shake para erros */
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        .shake { animation: shake 0.2s linear; }
+
+        .card { background: var(--card); border: 1px solid rgba(128,128,128,0.2); border-radius: 20px; padding: 20px; margin-bottom: 15px; backdrop-filter: blur(10px); }
+        .clickable:active { transform: scale(0.98); background: var(--secondary); opacity: 0.9; }
+        
+        .opt-btn { width: 100%; padding: 16px; margin: 8px 0; border-radius: 15px; background: rgba(128,128,128,0.1); border: 1px solid rgba(128,128,128,0.2); color: var(--text); font-weight: 600; text-align: left; transition: 0.2s; cursor: pointer; }
+        .btn-action-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px; }
+        .btn-action { background: rgba(128,128,128,0.1); border: 1px solid var(--accent); color: var(--accent); padding: 10px; border-radius: 10px; font-size: 0.7rem; font-weight: 700; cursor: pointer; }
+        
+        .correct-ans { background: var(--correct) !important; color: #000; }
+        .wrong-ans { background: var(--wrong) !important; color: white; opacity: 0.8; }
+        
+        .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--bg); display: flex; justify-content: space-around; padding: 15px 0; border-top: 1px solid rgba(128,128,128,0.2); z-index: 1000; }
+        .nav-item { background: none; border: none; color: #888; font-size: 0.7rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+        .nav-item.active { color: var(--accent); }
+    </style>
+</head>
+<body>
+
+    <div id="dynamic-bg"></div>
+    <div id="game-header">Quizz Seven 🐦‍🔥🔮</div>
+    <button id="theme-toggle" onclick="toggleTheme()">🌓</button>
+
+    <div id="splash-screen">
+        <div style="font-size: 4rem;">🐦‍🔥🔮</div>
+        <h1 style="color: var(--primary);">QUIZZ SEVEN</h1>
+        <p style="opacity: 0.7; margin-bottom: 20px;">Desenvolvido por ANTHÔNNYE CRUZ7</p>
+        <button class="btn-start" onclick="document.getElementById('splash-screen').style.display='none'">INICIAR</button>
+    </div>
+
+    <a href="https://invoice.infinitepay.io/plans/joo_antnio_gonal/1vNyWI67Mn" target="_blank" 
+       style="position: fixed; bottom: 80px; right: 20px; z-index: 2000; background: var(--primary); padding: 10px 20px; border-radius: 30px; text-decoration: none; color: #fff; font-weight: 800; font-size: 0.7rem; box-shadow: 0 0 15px var(--primary);">☕️ APOIAR</a>
+
+    <div id="main-app">
+        <div id="view-home" class="view active">
+            <h2>Modo de Jogo</h2>
+            <div id="btn-resume" class="card clickable" style="display:none; border: 1px solid var(--accent);" onclick="resumeGame()">🔄 Continuar Jogo</div>
+            <div class="card clickable" onclick="setMode(1)">👤 Solo</div>
+            <div class="card clickable" onclick="setMode(2)">👥 Multiplayer (2 Jogadores)</div>
+        </div>
+
+        <div id="view-themes" class="view">
+            <h2>Escolha o Tema</h2>
+            <div class="card clickable" onclick="setTheme('Geografia', 'https://images.unsplash.com/photo-1521295121783-8a321d551ad2?auto=format&fit=crop&w=1000')">🌍 Geografia</div>
+            <div class="card clickable" onclick="setTheme('Ciências', 'https://images.unsplash.com/photo-1532094349884-543bb1198343?auto=format&fit=crop&w=1000')">🧬 Ciências</div>
+            <div class="card clickable" onclick="setTheme('Cultura', 'https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1000')">🎬 Cultura Pop</div>
+            <div class="card clickable" onclick="setTheme('Esportes', 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1000')">⚽ Esportes</div>
+            <div class="card clickable" onclick="setTheme('História', 'https://images.unsplash.com/photo-1461360228754-6e81c478b882?auto=format&fit=crop&w=1000')">📜 História</div>
+            <div class="card clickable" onclick="setTheme('Tecnologia', 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000')">💻 Tecnologia</div>
+        </div>
+
+        <div id="view-levels" class="view">
+            <h2>Dificuldade</h2>
+            <div class="card clickable" onclick="setLevel('Fácil', 15)">🟢 Fácil: 15 perguntas</div>
+            <div class="card clickable" onclick="setLevel('Médio', 30)">🟡 Médio: 30 perguntas</div>
+            <div class="card clickable" onclick="setLevel('Difícil', 60)">🔴 Difícil: 60 perguntas</div>
+        </div>
+
+        <div id="view-modules" class="view">
+            <h2>Módulos</h2>
+            <div class="card clickable" onclick="startQuiz(1)">🔹 Módulo 1: <span id="m1-val"></span> perguntas</div>
+            <div class="card clickable" onclick="startQuiz(2)">🔹 Módulo 2: <span id="m2-val"></span> perguntas</div>
+            <div class="card clickable" onclick="startQuiz(3)">🔹 Módulo 3: <span id="m3-val"></span> perguntas</div>
+        </div>
+
+        <div id="view-quiz" class="view">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+                <div id="turn-indicator" style="font-size: 0.7rem; color: var(--accent);">Vez: J1</div>
+                <div id="progress-text" style="font-size: 0.8rem; font-weight:600;">0/0</div>
+                <div id="timer-text" style="color:var(--accent); font-weight:800; font-size:1.2rem;">30s</div>
+            </div>
+            <div class="card"><h3 id="q-text">Carregando...</h3></div>
+            <div id="options-box"></div>
+            <div class="btn-action-group">
+                <button class="btn-action" onclick="useHint()">💡 Dica</button>
+                <button class="btn-action" onclick="revealCorrect()">👁️ Revelar</button>
+                <button class="btn-action" style="border-color:var(--wrong); color:var(--wrong);" onclick="skipQuestion()">⏭️ Pular</button>
+            </div>
+        </div>
+
+        <div id="view-support" class="view">
+            <h2>Suporte</h2>
+            <div class="card">
+                <p>Precisa de ajuda? Clique para copiar:</p>
+                <button class="opt-btn" onclick="copySupport('+5598984922771')">📞 +55 98 98492-2771</button>
+                <button class="opt-btn" onclick="copySupport('anthonnyecruz@gmail.com')">📧 anthonnyecruz@gmail.com</button>
+            </div>
+        </div>
+
+        <div id="view-profile" class="view">
+            <h2>Perfil</h2>
+            <div class="card" style="text-align:center;">
+                <img id="p-img" src="https://via.placeholder.com/100" style="width:100px; height:100px; border-radius:50%; border:2px solid var(--accent);">
+                <input type="file" id="p-file" hidden accept="image/*">
+                <button class="btn-action" style="margin-top:10px" onclick="document.getElementById('p-file').click()">Trocar Foto</button>
+                <input type="text" id="p-name" class="opt-btn" placeholder="Nome">
+                <input type="email" id="p-email" class="opt-btn" placeholder="E-mail">
+                <input type="text" id="p-addr" class="opt-btn" placeholder="Endereço">
+                <input type="text" id="p-social" class="opt-btn" placeholder="Redes Sociais">
+                <textarea id="p-bio" class="opt-btn" placeholder="Biografia"></textarea>
+                <button class="opt-btn" style="background:var(--accent); color:black;" onclick="saveProfile()">Salvar Perfil</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="nav-bar">
+        <button class="nav-item active" onclick="changeView('home', this)"><i>🏠</i>Início</button>
+        <button class="nav-item" onclick="changeView('profile', this, true)"><i>👤</i>Perfil</button>
+        <button class="nav-item" onclick="changeView('support', this)"><i>💬</i>Suporte</button><button class="nav-item" onclick="inviteFriend()"><i>📤</i>Convidar</button>
+    </nav>
+<
+
+    <script>function inviteFriend() {
+    const shareData = {
+        title: 'Quizz Seven 🐦‍🔥🔮',
+        text: 'Ei! Venha testar seus conhecimentos no Quizz Seven comigo!',
+        url: window.location.href // Pega a URL atual do seu app
+    };
+
+    if (navigator.share) {
+        // Tenta usar o compartilhamento nativo do celular
+        navigator.share(shareData)
+            .catch((err) => console.log('Erro ao compartilhar', err));
+    } else {
+        // Fallback: copia para a área de transferência se o share não estiver disponível
+        navigator.clipboard.writeText(window.location.href).then(() => {
+            alert("Link do jogo copiado! Cole para um amigo.");
+        });
+    }
+}
+
+        const qDB = {
+            "Geografia": [{q: "Capital do Japão?", a: ["Tóquio", "Pequim", "Seul", "Bangkok"], c: 0}, {q: "Maior país do mundo?", a: ["China", "EUA", "Brasil", "Rússia"], c: 3}],
+            "Ciências": [{q: "Símbolo da Água?", a: ["H2O", "CO2", "O2", "NaCl"], c: 0}, {q: "Planeta vermelho?", a: ["Vênus", "Marte", "Júpiter", "Saturno"], c: 1}],
+            "Cultura": [{q: "Quem é Harry Potter?", a: ["Mago", "Vampiro", "Jedi", "Herói"], c: 0}, {q: "Banda de 'Bohemian Rhapsody'?", a: ["Beatles", "Queen", "Nirvana", "AC/DC"], c: 1}],
+            "Esportes": [{q: "Esporte de Pelé?", a: ["Vôlei", "Futebol", "Basquete", "Tênis"], c: 1}, {q: "Quantos jogadores num time?", a: ["10", "11", "12", "9"], c: 1}],
+            "História": [{q: "Quem descobriu o Brasil?", a: ["Cabral", "Colombo", "Vasco", "Napoleão"], c: 0}, {q: "Onde começou a Renascença?", a: ["Brasil", "EUA", "Itália", "Japão"], c: 2}],
+            "Tecnologia": [{q: "O que é 'RAM'?", a: ["Memória", "Processador", "Tela", "Teclado"], c: 0}, {q: "Quem criou a Apple?", a: ["Bill Gates", "Steve Jobs", "Elon Musk", "Zuckerberg"], c: 1}]
+        };
+
+        let state = { theme: "", base: 0, module: 1, players: 1, turn: 0, scores: [0, 0], questions: [], idx: 0, timer: null, timeLeft: 30, isAnswered: false };
+
+        function toggleTheme() { document.body.classList.toggle('light-mode'); }
+        function copySupport(text) { navigator.clipboard.writeText(text).then(() => alert("Copiado: " + text)); }
+        
+        function shuffleArray(array) { return array.sort(() => Math.random() - 0.5); }
+        function clearTimer() { clearInterval(state.timer); state.timer = null; }
+        
+        function saveGame() {
+            localStorage.setItem('q7_game_save', JSON.stringify(state));
+        }
+
+        function resumeGame() {
+            const saved = localStorage.getItem('q7_game_save');
+            if(saved) {
+                state = JSON.parse(saved);
+                changeView('quiz');
+                loadQ();
+            }
+        }
+
+        function checkResumeBtn() {
+            document.getElementById('btn-resume').style.display = localStorage.getItem('q7_game_save') ? 'block' : 'none';
+        }
+
+        function changeView(id, btn, isProfile = false) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById('view-' + id).classList.add('active');
+            if(isProfile) loadProfile();
+            checkResumeBtn();
+        }
+
+        function setMode(n) { state.players = n; changeView('themes'); }
+        function setTheme(t, img) { state.theme = t; document.getElementById('dynamic-bg').style.backgroundImage = `url('${img}')`; changeView('levels'); }
+        function setLevel(l, qty) { 
+            state.base = qty; 
+            document.getElementById('m1-val').innerText = qty;
+            document.getElementById('m2-val').innerText = qty * 2;
+            document.getElementById('m3-val').innerText = qty * 3;
+            changeView('modules'); 
+        }
+
+        function startQuiz(mod) {
+            state.module = mod; state.idx = 0; state.scores = [0, 0]; state.turn = 0;
+            const total = state.base * mod;
+            let pool = [...qDB[state.theme]];
+            state.questions = [];
+            let iterations = Math.ceil(total / pool.length);
+            for(let i=0; i < iterations; i++) { state.questions.push(...shuffleArray([...pool])); }
+            state.questions = state.questions.slice(0, total);
+            saveGame();
+            changeView('quiz'); 
+            loadQ();
+        }
+
+        function loadQ() {
+            if(state.idx >= state.questions.length) { 
+                clearTimer(); 
+                localStorage.removeItem('q7_game_save');
+                alert('Fim! Jogador 1: ' + state.scores[0] + ' | Jogador 2: ' + state.scores[1]); 
+                changeView('home'); return; 
+            }
+            state.isAnswered = false; clearTimer(); state.timeLeft = 30;
+            document.getElementById('turn-indicator').innerText = state.players > 1 ? "Vez: J" + (state.turn + 1) : "Solo";
+            document.getElementById('progress-text').innerText = (state.idx + 1) + "/" + state.questions.length;
+            
+            state.timer = setInterval(() => {
+                state.timeLeft--;
+                document.getElementById('timer-text').innerText = state.timeLeft + "s";
+                if(state.timeLeft <= 0) { clearTimer(); skipQuestion(); }
+            }, 1000);
+
+            const q = state.questions[state.idx];
+            document.getElementById('q-text').innerText = q.q;
+            const box = document.getElementById('options-box'); box.innerHTML = "";
+            shuffleArray([...q.a]).forEach((opt) => {
+                const b = document.createElement('button'); b.className = 'opt-btn'; b.innerText = opt;
+                b.onclick = () => check(opt, q.a[q.c], b); 
+                box.appendChild(b);
+            });
+        }
+
+        function check(selected, correct, b) {
+            if(state.isAnswered) return;
+            state.isAnswered = true; clearTimer();
+            if(selected === correct) { b.classList.add('correct-ans'); state.scores[state.turn]++; }
+            else { 
+                b.classList.add('wrong-ans');
+                b.classList.add('shake'); 
+                setTimeout(() => b.classList.remove('shake'), 200);
+            }
+            if(state.players > 1) state.turn = state.turn === 0 ? 1 : 0;
+            
+            saveGame(); 
+            setTimeout(next, 1000);
+        }
+
+        function next() { state.idx++; loadQ(); }
+        
+        function useHint() {
+            if(state.isAnswered) return;
+            const correctText = state.questions[state.idx].a[state.questions[state.idx].c];
+            document.querySelectorAll('.opt-btn').forEach(b => { if(b.innerText !== correctText) b.style.opacity="0.2"; });
+        }
+
+        function skipQuestion() { if(state.isAnswered) return; clearTimer(); next(); }
+
+        function revealCorrect() {
+            if(state.isAnswered) return;
+            const correctText = state.questions[state.idx].a[state.questions[state.idx].c];
+            document.querySelectorAll('.opt-btn').forEach(b => { if(b.innerText === correctText) b.style.border = "2px solid var(--accent)"; });
+        }
+
+        function loadProfile() {
+            const saved = localStorage.getItem('q7_profile');
+            if(saved) { 
+                const d = JSON.parse(saved); 
+                document.getElementById('p-name').value = d.n || "";
+                document.getElementById('p-email').value = d.e || "";
+                document.getElementById('p-addr').value = d.a || "";
+                document.getElementById('p-social').value = d.s || "";
+                document.getElementById('p-bio').value = d.b || ""; 
+                document.getElementById('p-img').src = d.i || "https://via.placeholder.com/100"; 
+            }
+        }
+
+        function saveProfile() {
+            const p = { 
+                n: document.getElementById('p-name').value, e: document.getElementById('p-email').value,
+                a: document.getElementById('p-addr').value, s: document.getElementById('p-social').value,
+                b: document.getElementById('p-bio').value, i: document.getElementById('p-img').src 
+            };
+            localStorage.setItem('q7_profile', JSON.stringify(p));
+            alert("Perfil Salvo com sucesso!");
+        }
+
+        window.onload = () => { loadProfile(); checkResumeBtn(); };
+        document.getElementById('p-file').onchange = e => {
+            const reader = new FileReader(); reader.onload = () => document.getElementById('p-img').src = reader.result;
+            reader.readAsDataURL(e.target.files[0]);
+        };
+    </script>
+</body>
+</html>
